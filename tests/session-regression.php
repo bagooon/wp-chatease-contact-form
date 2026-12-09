@@ -36,6 +36,7 @@ namespace {
   // WordPress doubles cover hooks, validation, rendering, CAPTCHA and notification I/O.
   function add_action($hook, $callback, ...$args) { $GLOBALS['hooks'][$hook][] = $callback; }
   function add_filter(...$args) {}
+  function plugin_basename($path) { return basename(dirname($path)) . '/' . basename($path); }
   function add_shortcode(...$args) {}
   function do_action($hook) { foreach ($GLOBALS['hooks'][$hook] ?? [] as $callback) { $callback(); } }
   function register_post_type(...$args) {}
