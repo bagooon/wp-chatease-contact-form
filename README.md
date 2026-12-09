@@ -164,7 +164,13 @@ npm run build:zip
 
 `dist/chatease-contact-form.zip` が作成されます。
 
-GitHub Actions での ZIP 自動生成は `.github/workflows/build-zip.yml` を参照してください。
+### 自動更新と配布
+
+バージョン1.3.0以降はWordPressのプラグイン一覧で自動更新を有効にできます。1.2.1以前には更新機構がないため、最初に1.3.0以降を手動で導入してください。更新情報は `https://wp-plugins.hashimoto.dev/chatease-contact-form/latest.json` から取得し、ZIPのSHA-256を検証します。ハッシュは配布元の署名ではありません。
+
+正式なGitHub Releaseの公開時、`.github/workflows/build-zip.yml` はタグとプラグイン・npmのバージョンの一致を確認し、ZIPをReleaseに添付した後、共通R2バケットへバージョン付きZIP、続いて `latest.json` を公開します。事前にActionsのSecret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `WP_PLUGIN_RELEASE_BUCKET` を設定し、トークンの権限を対象バケットに限定します。公開ドメインから対象パスにHTTPSでアクセスできる設定が必要です。Workersを経由する場合はR2のHTTPメタデータをレスポンスへ反映してください。公開済みバージョンを再利用せず、新しい版の正式リリースだけを順に公開してください。これらの設定と公開には別途承認が必要です。
+
+更新情報の取得失敗、形式不正、配布元不一致、ハッシュ不一致では更新を中止します。公開版がダウンロードの途中で切り替わった場合は再試行してください。承認済みの検証用WordPressで手動更新・自動更新、および同一版・旧版配布時の自動更新切り替えを確認してください。
 
 
 PHPの回帰テスト（WordPressと外部通信はテスト用の代替実装を使用）：
@@ -172,6 +178,8 @@ PHPの回帰テスト（WordPressと外部通信はテスト用の代替実装�
 ```bash
 docker run --rm --network none --read-only --tmpfs /tmp \
   -v "$PWD:/app:ro" -w /app php:8.1-cli php tests/session-regression.php
+docker run --rm --network none --read-only --tmpfs /tmp \
+  -v "$PWD:/app:ro" -w /app php:8.1-cli php tests/update-fixture.php
 ```
 
 管理画面・REST・Ajax・Cronのセッション非開始、入力→確認→戻る→送信、期限切れ、CAPTCHA、通信失敗後の復元、同時送信、テーマ出力後の描画を確認します。実際のWordPress環境でのサイトヘルスとフォーム送信の確認は別途行ってください。

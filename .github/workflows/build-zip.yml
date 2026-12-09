@@ -1,44 +1,48 @@
-name: Build WP Plugin ZIP
-
+name: Build and publish WP Plugin
 on:
   release:
-    types: [published]  # リリースが「公開」されたタイミングで実行
-
+    types: [published]
 permissions:
   contents: write
-
+concurrency:
+  group: chatease-contact-form-publication
+  cancel-in-progress: false
 jobs:
-  build-zip:
+  publish:
+    if: ${{ !github.event.release.prerelease }}
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
+      - uses: actions/checkout@v5
         with:
-          node-version: '20'
-          cache: 'npm'
-
-      - name: Install Node dependencies
-        run: npm ci
-
-      - name: Build plugin ZIP
-        run: npm run build:zip
-
-      # （オプション）Artifactsにも残したいならこのまま残してOK
-      - name: Upload ZIP artifact
-        uses: actions/upload-artifact@v6
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run build:zip
+      - name: Validate release and prepare metadata
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: node scripts/release-metadata.mjs
+      - uses: actions/upload-artifact@v6
         with:
           name: chatease-contact-form-zip
           path: dist/chatease-contact-form.zip
           if-no-files-found: error
-
-      # ★ 追加：Release Assets に ZIP を添付
-      - name: Attach ZIP to GitHub Release
-        uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v2
         with:
           files: dist/chatease-contact-form.zip
+      - name: Publish ZIP then manifest to R2
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.WP_PLUGIN_RELEASE_BUCKET }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$R2_BUCKET"
+          version="${RELEASE_TAG#v}"
+          npx --yes wrangler@4 r2 object put "$R2_BUCKET/chatease-contact-form/chatease-contact-form-$version.zip" --remote --file "dist/chatease-contact-form-$version.zip" --content-type application/zip --cache-control 'public, max-age=31536000, immutable'
+          npx --yes wrangler@4 r2 object put "$R2_BUCKET/chatease-contact-form/latest.json" --remote --file dist/latest.json --content-type application/json --cache-control 'no-store'

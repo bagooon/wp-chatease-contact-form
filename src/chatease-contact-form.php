@@ -2,13 +2,17 @@
 /*
 Plugin Name: ChatEase Contact Form
 Description: ChatEase 連携用の確認画面付き問い合わせフォーム（Cloudflare Turnstile / reCAPTCHA v2 対応・セッション方式）
-Version: 1.2.1
+Version: 1.3.0
+Requires PHP: 8.1
+Update URI: https://wp-plugins.hashimoto.dev/chatease-contact-form/
 Author: Hashimoto Giken
 */
 
 if (!defined('ABSPATH')) {
   exit;
 }
+
+require __DIR__ . '/updates.php';
 
 // autoload を先に読み込む
 if (file_exists(__DIR__ . '/vendor/autoload.php')) {
