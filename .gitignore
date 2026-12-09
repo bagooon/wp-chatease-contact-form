@@ -3,3 +3,12 @@ node_modules/
 
 # npm logs
 npm-debug.log*
+
+# Local credentials and private configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
