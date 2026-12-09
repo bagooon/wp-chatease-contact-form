@@ -141,6 +141,17 @@ add_action('admin_init', function () {
 });
 
 /**
+ * プラグイン一覧から共通設定へ移動
+ */
+add_filter('plugin_action_links_' . plugin_basename(__FILE__), function ($links) {
+  if (current_user_can('manage_options')) {
+    $url = admin_url('admin.php?page=chatease_root');
+    array_unshift($links, '<a href="' . esc_url($url) . '">設定</a>');
+  }
+  return $links;
+});
+
+/**
  * 管理画面：メニュー追加
  */
 add_action('admin_menu', function () {
